@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>James Sprader, PE</title>
+<meta name="description" content="James Sprader, PE. Mechanical engineer in Boise, Idaho.">
+<link rel="canonical" href="https://jamessprader.com/">
+<meta name="theme-color" content="#05080f">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' fill='%2305080f'/><path d='M4 50 L22 22 L30 34 L40 14 L60 50 Z' fill='none' stroke='%23d9b46c' stroke-width='3'/><circle cx='40' cy='14' r='3' fill='%2365e3d6'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600&family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&family=JetBrains+Mono:wght@300;400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --void: #05080f;
+    --night: #0a1322;
+    --teal: #65e3d6;
+    --teal-dim: rgba(101, 227, 214, .35);
+    --gold: #d9b46c;
+    --gold-hi: #f3dca4;
+    --marble: #e9e4da;
+    --stone: #8c94a3;
+    --rule: rgba(217, 180, 108, .28);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { background: var(--void); color: var(--marble); scroll-behavior: smooth; }
+  body { font: 400 1.18rem/1.6 "Cormorant Garamond", Georgia, serif; overflow-x: hidden; }
+  a { color: inherit; }
+  .mono { font-family: "JetBrains Mono", ui-monospace, monospace; font-weight: 300; letter-spacing: .14em; text-transform: uppercase; font-size: .68rem; }
+
+  /* ---------- HERO ---------- */
+  .hero {
+    position: relative; height: 100vh; min-height: 620px; overflow: hidden;
+    background:
+      radial-gradient(ellipse 90% 55% at 50% 62%, rgba(101,227,214,.10), transparent 70%),
+      radial-gradient(ellipse 60% 40% at 50% 60%, rgba(217,180,108,.10), transparent 70%),
+      linear-gradient(180deg, #03050a 0%, #071022 55%, #0b1830 64%, #05080f 100%);
+  }
+  #stars, #terrain { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .hud {
+    position: absolute; left: 0; right: 0; top: 0; z-index: 3;
+    display: flex; justify-content: space-between; padding: 22px 28px; color: var(--stone);
+  }
+  .hud span b { color: var(--teal); font-weight: 400; }
+
+  .crest {
+    position: absolute; z-index: 2; left: 50%; top: 40%;
+    transform: translate(-50%, -50%);
+    width: min(88vw, 760px); text-align: center;
+  }
+  .orrery {
+    position: absolute; left: 50%; top: 50%; width: min(78vw, 520px); aspect-ratio: 1;
+    transform: translate(-50%, -50%); pointer-events: none; opacity: .75;
+  }
+  .orrery .spin { transform-origin: 50% 50%; animation: spin 140s linear infinite; }
+  .orrery .spin-r { transform-origin: 50% 50%; animation: spin 220s linear infinite reverse; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .eyebrow { color: var(--teal); margin-bottom: 18px; position: relative; }
+  h1 {
+    position: relative;
+    font: 400 clamp(2.4rem, 7.2vw, 5.4rem)/1 "Cinzel", serif;
+    letter-spacing: .16em; padding-left: .16em;
+    background: linear-gradient(180deg, var(--gold-hi) 0%, var(--gold) 55%, #9c7a3c 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    filter: drop-shadow(0 0 22px rgba(217,180,108,.25));
+  }
+  .title {
+    position: relative; margin-top: 18px;
+    font: 400 clamp(.8rem, 1.6vw, 1rem) "Cinzel", serif; letter-spacing: .42em; color: var(--marble);
+  }
+  .motto { position: relative; margin-top: 26px; font-style: italic; font-size: 1.25rem; color: var(--marble); opacity: .85; }
+  .motto small { display: block; font-style: normal; margin-top: 4px; color: var(--stone); }
+
+  .scroll-cue {
+    position: absolute; z-index: 3; bottom: 26px; left: 50%; transform: translateX(-50%);
+    color: var(--stone); text-decoration: none; text-align: center;
+  }
+  .scroll-cue i { display: block; width: 1px; height: 34px; margin: 10px auto 0; background: linear-gradient(var(--teal), transparent); animation: drip 2.4s ease-in-out infinite; }
+  @keyframes drip { 0%,100% { transform: scaleY(.4); transform-origin: top; opacity: .4; } 50% { transform: scaleY(1); opacity: 1; } }
+
+  /* ---------- MEANDER ---------- */
+  .meander { height: 26px; width: 100%; display: block; opacity: .7; }
+
+  /* ---------- PILLARS ---------- */
+  .temple {
+    position: relative; padding: 110px 24px 90px;
+    background:
+      linear-gradient(180deg, var(--void), var(--night) 40%, var(--void));
+  }
+  .temple::before { /* faint topographic contours */
+    content: ""; position: absolute; inset: 0; opacity: .07; pointer-events: none;
+    background: repeating-radial-gradient(ellipse at 20% 30%, transparent 0 22px, var(--teal) 23px 24px),
+                repeating-radial-gradient(ellipse at 85% 75%, transparent 0 28px, var(--gold) 29px 30px);
+    mask-image: linear-gradient(180deg, transparent, #000 25%, #000 75%, transparent);
+  }
+  .temple h2 {
+    position: relative; text-align: center; margin-bottom: 64px;
+    font: 400 1rem "Cinzel", serif; letter-spacing: .5em; color: var(--gold);
+  }
+  .temple h2::before, .temple h2::after { content: ""; display: inline-block; width: 60px; height: 1px; background: var(--rule); vertical-align: middle; margin: 0 22px; }
+  .pillars { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; max-width: 1080px; margin: 0 auto; }
+  .pillar {
+    position: relative; padding: 46px 30px 40px; text-align: center;
+    background: linear-gradient(180deg, rgba(233,228,218,.045), rgba(233,228,218,.01));
+    border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule);
+    transition: transform .6s cubic-bezier(.2,.8,.2,1), background .6s;
+  }
+  /* capital and base: double rules like a column */
+  .pillar::before, .pillar::after { content: ""; position: absolute; left: -10px; right: -10px; height: 5px; border-top: 1px solid var(--gold); border-bottom: 1px solid var(--rule); }
+  .pillar::before { top: -8px; }
+  .pillar::after { bottom: -8px; }
+  .pillar:hover { transform: translateY(-6px); background: linear-gradient(180deg, rgba(101,227,214,.07), rgba(233,228,218,.01)); }
+  .pillar .flutes { position: absolute; inset: 14px 0; display: flex; justify-content: space-between; padding: 0 8px; pointer-events: none; }
+  .pillar .flutes i { width: 1px; background: linear-gradient(transparent, rgba(233,228,218,.08), transparent); }
+  .numeral { font: 400 2.4rem "Cinzel", serif; color: var(--gold); line-height: 1; }
+  .latin { display: block; margin: 14px 0 6px; color: var(--teal); }
+  .pillar h3 { font: 600 1.05rem "Cinzel", serif; letter-spacing: .24em; margin-bottom: 14px; }
+  .pillar p { color: #c9c4ba; font-size: 1.12rem; }
+
+  /* ---------- CODA ---------- */
+  .coda { position: relative; padding: 100px 24px 70px; text-align: center; overflow: hidden; }
+  .coda .ridge { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 220px; opacity: .55; }
+  .coda blockquote { position: relative; font: italic 400 clamp(1.5rem, 3.4vw, 2.3rem)/1.3 "Cormorant Garamond", serif; max-width: 760px; margin: 0 auto; }
+  .coda blockquote span { color: var(--gold); }
+  .coda .mono { position: relative; display: block; margin-top: 14px; color: var(--stone); }
+  .portal {
+    position: relative; display: inline-flex; align-items: center; gap: 14px; margin-top: 54px;
+    padding: 16px 30px; text-decoration: none; color: var(--marble);
+    border: 1px solid var(--teal-dim); background: rgba(5,8,15,.6); backdrop-filter: blur(6px);
+    font: 400 .85rem "Cinzel", serif; letter-spacing: .32em;
+    transition: border-color .4s, box-shadow .4s, color .4s;
+  }
+  .portal::before, .portal::after { content: ""; position: absolute; width: 10px; height: 10px; border: 1px solid var(--gold); }
+  .portal::before { top: -5px; left: -5px; border-right: 0; border-bottom: 0; }
+  .portal::after { bottom: -5px; right: -5px; border-left: 0; border-top: 0; }
+  .portal:hover { border-color: var(--teal); color: #fff; box-shadow: 0 0 28px rgba(101,227,214,.25), inset 0 0 18px rgba(101,227,214,.08); }
+  .portal svg { width: 16px; height: 16px; fill: var(--teal); }
+  footer { position: relative; padding: 26px 28px 34px; display: flex; justify-content: space-between; color: #5b6372; border-top: 1px solid rgba(217,180,108,.12); }
+
+  /* reveal on scroll */
+  .reveal { opacity: 0; transform: translateY(24px); transition: opacity 1.1s ease, transform 1.1s cubic-bezier(.2,.8,.2,1); }
+  .reveal.in { opacity: 1; transform: none; }
+  /* coming soon panel */
+  .temple { padding: 100px 24px 80px; }
+  .soon { max-width: 560px; margin: 0 auto; padding: 56px 32px 50px; }
+  .soon .status { display: inline-flex; align-items: center; gap: 10px; color: var(--teal); }
+  .soon .status i { width: 7px; height: 7px; border-radius: 50%; background: var(--teal); box-shadow: 0 0 10px var(--teal); animation: pulse 2.2s ease-in-out infinite; }
+  @keyframes pulse { 50% { opacity: .25; box-shadow: 0 0 2px var(--teal); } }
+  .soon h3 {
+    margin: 22px 0 18px; font: 400 clamp(1.6rem, 4.4vw, 2.4rem) "Cinzel", serif; letter-spacing: .28em; padding-left: .28em;
+    background: linear-gradient(180deg, var(--gold-hi), var(--gold) 60%, #9c7a3c); -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .soon .latin-line { font-style: italic; font-size: 1.3rem; }
+  .soon .gloss { display: block; margin-top: 4px; color: var(--stone); }
+  @media (prefers-reduced-motion: reduce) { .soon .status i { animation: none; } }
+
+  @media (max-width: 820px) {
+    .pillars { grid-template-columns: 1fr; gap: 44px; max-width: 460px; }
+    .hud { padding: 16px 18px; }
+    .hud .hide-sm { display: none; }
+    .temple h2::before, .temple h2::after { width: 24px; margin: 0 12px; }
+    footer { flex-direction: column; gap: 6px; text-align: center; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .orrery .spin, .orrery .spin-r, .scroll-cue i { animation: none; }
+    .reveal { opacity: 1; transform: none; transition: none; }
+  }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <canvas id="stars" aria-hidden="true"></canvas>
+  <canvas id="terrain" aria-hidden="true"></canvas>
+
+  <div class="hud mono">
+    <span><b>&#9650;</b> 43.6&deg;N &middot; 116.2&deg;W</span>
+    <span class="hide-sm">Elev. 2,730 ft</span>
+    <span>MMXXVI</span>
+  </div>
+
+  <div class="crest">
+    <svg class="orrery" viewBox="0 0 400 400" aria-hidden="true">
+      <g class="spin" fill="none" stroke="#d9b46c" stroke-opacity=".35">
+        <circle cx="200" cy="200" r="190" stroke-width=".6"/>
+        <circle cx="200" cy="200" r="182" stroke-width=".4" stroke-dasharray="1 6"/>
+        <g id="ticks"></g>
+      </g>
+      <g class="spin-r" fill="none" stroke="#65e3d6" stroke-opacity=".3">
+        <circle cx="200" cy="200" r="150" stroke-width=".5" stroke-dasharray="60 8 4 8"/>
+        <circle cx="200" cy="50" r="3" fill="#65e3d6" fill-opacity=".8" stroke="none"/>
+      </g>
+      <g id="numerals" font-family="Cinzel, serif" font-size="9" fill="#d9b46c" fill-opacity=".55" text-anchor="middle"></g>
+    </svg>
+    <div class="eyebrow mono">Boise &middot; Idaho</div>
+    <h1>James Sprader</h1>
+    <div class="title">Professional Engineer</div>
+    <p class="motto">Solvitur agendo.<small class="mono">It is solved by doing</small></p>
+  </div>
+
+  <a class="scroll-cue mono" href="#work">Descend<i></i></a>
+</header>
+
+<svg class="meander" aria-hidden="true">
+  <defs>
+    <pattern id="key" width="28" height="26" patternUnits="userSpaceOnUse">
+      <path d="M0 2.5 H28 M0 23.5 H28 M3 23.5 V7 H21 V19 H9 V12 H15 V15" fill="none" stroke="#d9b46c" stroke-width="1.2"/>
+    </pattern>
+  </defs>
+  <rect width="100%" height="26" fill="url(#key)"/>
+</svg>
+
+<main>
+  <section class="temple" id="work">
+    <div class="pillar soon reveal">
+      <div class="flutes"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <span class="status mono"><i></i> Under construction</span>
+      <h3>Coming Soon</h3>
+      <p class="latin-line">Opus in fieri</p>
+      <span class="mono gloss">A work in progress</span>
+    </div>
+  </section>
+
+  <section class="coda">
+    <svg class="ridge" viewBox="0 0 1440 220" preserveAspectRatio="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="rg" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#0f2236"/><stop offset="1" stop-color="#05080f"/>
+        </linearGradient>
+      </defs>
+      <path d="M0 160 L120 110 L210 140 L330 60 L420 120 L520 90 L610 150 L720 40 L820 120 L930 80 L1030 140 L1140 70 L1250 130 L1350 100 L1440 140 V220 H0 Z" fill="url(#rg)"/>
+      <path d="M0 160 L120 110 L210 140 L330 60 L420 120 L520 90 L610 150 L720 40 L820 120 L930 80 L1030 140 L1140 70 L1250 130 L1350 100 L1440 140" fill="none" stroke="#65e3d6" stroke-opacity=".5" stroke-width="1"/>
+    </svg>
+    <blockquote class="reveal">Measure twice. <span>Climb</span> anyway.</blockquote>
+    <span class="mono reveal">Correspondence</span>
+    <a class="portal reveal" href="https://www.linkedin.com/in/jim-sprader/" rel="me noopener" target="_blank">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.98 3.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM3 9h4v12H3zM9 9h3.8v1.7h.05c.53-1 1.83-2.05 3.77-2.05C20.6 8.65 21 11.2 21 14.5V21h-4v-5.8c0-1.4-.03-3.2-1.95-3.2-1.95 0-2.25 1.52-2.25 3.1V21H9z"/></svg>
+      LinkedIn
+    </a>
+  </section>
+</main>
+
+<footer class="mono">
+  <span>&copy; <span id="y">MMXXVI</span> James Sprader</span>
+  <span>Ascende superius</span>
+</footer>
+
+<script>
+(() => {
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // Roman numeral year
+  const roman = n => [[1000,'M'],[900,'CM'],[500,'D'],[400,'CD'],[100,'C'],[90,'XC'],[50,'L'],[40,'XL'],[10,'X'],[9,'IX'],[5,'V'],[4,'IV'],[1,'I']]
+    .reduce((s,[v,r]) => { while (n >= v) { s += r; n -= v; } return s; }, '');
+  document.getElementById('y').textContent = roman(new Date().getFullYear());
+
+  // Orrery ticks and numerals
+  const NS = 'http://www.w3.org/2000/svg';
+  const ticks = document.getElementById('ticks'), nums = document.getElementById('numerals');
+  for (let i = 0; i < 72; i++) {
+    const a = i / 72 * Math.PI * 2, long = i % 6 === 0;
+    const r1 = 190, r2 = long ? 176 : 184;
+    const l = document.createElementNS(NS, 'line');
+    l.setAttribute('x1', 200 + Math.cos(a) * r1); l.setAttribute('y1', 200 + Math.sin(a) * r1);
+    l.setAttribute('x2', 200 + Math.cos(a) * r2); l.setAttribute('y2', 200 + Math.sin(a) * r2);
+    l.setAttribute('stroke-width', long ? .9 : .5);
+    ticks.appendChild(l);
+  }
+  for (let i = 1; i <= 12; i++) {
+    const a = (i / 12) * Math.PI * 2 - Math.PI / 2;
+    const t = document.createElementNS(NS, 'text');
+    t.setAttribute('x', 200 + Math.cos(a) * 166); t.setAttribute('y', 203 + Math.sin(a) * 166);
+    t.textContent = roman(i);
+    nums.appendChild(t);
+  }
+
+  // Stars
+  const sc = document.getElementById('stars'), sx = sc.getContext('2d');
+  let stars = [];
+  function sizeStars() {
+    const d = devicePixelRatio || 1;
+    sc.width = sc.clientWidth * d; sc.height = sc.clientHeight * d; sx.setTransform(d,0,0,d,0,0);
+    stars = Array.from({ length: Math.round(sc.clientWidth * sc.clientHeight / 2600) }, () => ({
+      x: Math.random() * sc.clientWidth, y: Math.random() * sc.clientHeight * .6,
+      r: Math.random() * 1.1 + .2, p: Math.random() * 6.28, s: .4 + Math.random() * 1.2,
+      c: Math.random() < .12 ? '217,180,108' : (Math.random() < .3 ? '101,227,214' : '233,228,218')
+    }));
+  }
+  function drawStars(t) {
+    sx.clearRect(0, 0, sc.clientWidth, sc.clientHeight);
+    for (const s of stars) {
+      const a = .25 + .55 * (0.5 + 0.5 * Math.sin(t * .001 * s.s + s.p)) * (1 - s.y / (sc.clientHeight * .6));
+      sx.fillStyle = `rgba(${s.c},${a})`;
+      sx.beginPath(); sx.arc(s.x, s.y, s.r, 0, 6.283); sx.fill();
+    }
+  }
+
+  // Wireframe terrain: ridged value noise, drawn back to front with hidden-line fill
+  const tc = document.getElementById('terrain'), tx = tc.getContext('2d');
+  const P = new Uint8Array(512); { const p = [...Array(256).keys()]; for (let i = 255; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [p[i], p[j]] = [p[j], p[i]]; } for (let i = 0; i < 512; i++) P[i] = p[i & 255]; }
+  const fade = t => t * t * (3 - 2 * t);
+  const hash = (x, y) => P[(P[x & 255] + y) & 255] / 255;
+  function noise(x, y) {
+    const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi;
+    const a = hash(xi, yi), b = hash(xi + 1, yi), c = hash(xi, yi + 1), d = hash(xi + 1, yi + 1);
+    const u = fade(xf), v = fade(yf);
+    return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+  }
+  function ridged(x, y) {
+    let s = 0, amp = .6, f = 1;
+    for (let o = 0; o < 4; o++) { s += amp * (1 - Math.abs(noise(x * f, y * f) * 2 - 1)) ** 2; amp *= .5; f *= 2.1; }
+    return s;
+  }
+  let W, H;
+  function sizeTerrain() {
+    const d = devicePixelRatio || 1;
+    W = tc.clientWidth; H = tc.clientHeight;
+    tc.width = W * d; tc.height = H * d; tx.setTransform(d,0,0,d,0,0);
+  }
+  const ROWS = 46, COLS = 110;
+  function drawTerrain(t) {
+    tx.clearRect(0, 0, W, H);
+    const horizon = H * .63, f = Math.min(W, 1400) * .9, cam = 1.05;
+    const travel = reduce ? 0 : t * .00004;
+    const step = .22, z0 = .55;
+    const off = travel % step;
+    for (let i = ROWS; i >= 0; i--) {
+      const z = z0 + i * step - off;
+      if (z <= .2) continue;
+      const wz = z + travel;           // world z for noise sampling
+      const pts = [];
+      for (let j = 0; j <= COLS; j++) {
+        const X = (j / COLS * 2 - 1) * (2.2 + z * .9);
+        const side = Math.min(1, Math.abs(X) / 1.6);
+        const valley = .18 + 1.25 * side ** 1.4;      // low in the middle, peaks to the sides
+        const far = Math.min(1, z / 5) * .9;          // taller range in the distance
+        const h = ridged(X * .9 + 11, wz * .55) * (valley + far);
+        pts.push([W / 2 + X * f / z, horizon + (cam - h) * f / z * .42]);
+      }
+      const k = 1 - i / ROWS;                         // 0 far .. 1 near
+      // hidden-line fill
+      tx.beginPath(); tx.moveTo(pts[0][0], H);
+      for (const [x, y] of pts) tx.lineTo(x, y);
+      tx.lineTo(pts[COLS][0], H); tx.closePath();
+      tx.fillStyle = `rgb(${5 + 6 * (1 - k)},${8 + 12 * (1 - k)},${15 + 22 * (1 - k)})`;
+      tx.fill();
+      // ridge line
+      tx.beginPath(); pts.forEach(([x, y], n) => n ? tx.lineTo(x, y) : tx.moveTo(x, y));
+      const edge = Math.min(1, (z - .2) * 3);         // fade in nearest row
+      if (k > .78) tx.strokeStyle = `rgba(217,180,108,${(.18 + .5 * (k - .78) * 4.5) * edge})`;
+      else tx.strokeStyle = `rgba(101,227,214,${(.08 + .55 * k) * edge})`;
+      tx.lineWidth = .6 + k * .9;
+      tx.stroke();
+    }
+    // horizon glow line
+    const g = tx.createLinearGradient(0, 0, W, 0);
+    g.addColorStop(0, 'rgba(101,227,214,0)'); g.addColorStop(.5, 'rgba(101,227,214,.35)'); g.addColorStop(1, 'rgba(101,227,214,0)');
+    tx.fillStyle = g; tx.fillRect(0, horizon + (cam - 0) * f / (z0 + ROWS * step) * .42 - 1, W, 1);
+  }
+
+  function resize() { sizeStars(); sizeTerrain(); frame(performance.now()); }
+  function frame(t) { drawStars(t); drawTerrain(t); }
+  addEventListener('resize', resize);
+  resize();
+  if (!reduce) {
+    let visible = true;
+    new IntersectionObserver(([e]) => visible = e.isIntersecting).observe(document.querySelector('.hero'));
+    (function loop(t) { if (visible) frame(t); requestAnimationFrame(loop); })(0);
+  }
+
+  // Scroll reveals
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: .2 });
+  document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+})();
+</script>
+</body>
+</html>
