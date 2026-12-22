@@ -104,6 +104,37 @@ table.t th{color:var(--mute);font-weight:600;font-size:12px}
 details.eq{margin-top:6px;font-size:12.5px}details.eq summary{cursor:pointer;color:var(--gold);font-weight:600}details.eq p{margin:6px 0}
 .setup{display:grid;grid-template-columns:1fr 1fr;gap:12px}.setup>div{border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:var(--panel2)}.setup h3{margin-top:0}
 @media(max-width:700px){.setup{grid-template-columns:1fr}}
+@media(max-width:640px){
+ header{gap:5px;padding:7px 8px}
+ header button,header select{padding:4px 8px;font-size:12.5px;white-space:nowrap;flex:none}
+ header .seg button{padding:4px 10px}
+ .brand{font-size:14px;white-space:nowrap;margin-right:0}.brand span{display:none}.spacer{display:none}
+ main{padding:8px;gap:10px}
+ .tablewrap{padding-top:14px;gap:8px}
+ #table{width:100%;aspect-ratio:.72}
+ .felt{inset:10% 9%;border-width:8px}
+ .seat{width:72px}
+ .seat .cards{height:34px;margin-bottom:-6px;gap:2px}
+ .seat .card{width:24px;height:34px;border-radius:4px}.seat .card .r{font-size:12px}.seat .card .su{font-size:11px}
+ .seat.you{width:86px}.seat.you .cards{height:44px}.seat.you .card{width:31px;height:44px}.seat.you .card .r{font-size:15px}.seat.you .card .su{font-size:14px}
+ .plate{padding:3px 4px 2px;border-radius:8px}
+ .nm{font-size:10.5px}.ch{font-size:11px}.sub{font-size:8.5px}
+ .act{font-size:9.5px;min-height:12px;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .bet{font-size:10.5px;padding:0 6px 0 17px}.bet:before{width:10px;height:10px;margin-top:-5px;left:4px}
+ .dbtn{width:17px;height:17px;font-size:9px}
+ #center{gap:3px;width:56%}
+ #board{gap:3px}
+ .card.big{width:34px;height:48px;border-radius:5px}.card.big .r{font-size:16px}.card.big .su{font-size:14px}
+ #pot{font-size:13px}#msg{font-size:11px;min-height:14px;max-width:100%}#tinfo{font-size:9.5px;text-align:center;margin-top:2px}
+ #controls{padding:8px}
+ #actRow{gap:6px}
+ #actRow .big{flex:1 1 30%;padding:9px 6px;font-size:14px}
+ #actRow [data-f]{flex:1 1 20%;padding:6px 4px;font-size:12.5px}
+ #slider{flex:1 1 60%}#amt{width:72px}
+ kbd{display:none}
+ .pane{padding:10px}
+ .mbox{padding:16px 14px;width:calc(100% - 16px)}
+}
 .pill{display:inline-block;padding:1px 8px;border-radius:20px;background:#22324a;font-size:12px;margin:2px 3px 2px 0}
 </style>
 </head>
@@ -737,12 +768,15 @@ function preset(f){
 }
 
 /* ================= rendering ================= */
-function render(){renderSeats();renderCenter();renderControls();}
+const narrow=()=>window.innerWidth<=640;
+const SHORT_STYLE={'Tight-Aggressive':'TAG','Loose-Aggressive':'LAG','Tight-Passive':'Tight-Pass.','Loose-Passive':'Loose-Pass.','Calling Station':'Station'};
+let _wasNarrow=null;window.addEventListener('resize',()=>{const n=narrow();if(n!==_wasNarrow){_wasNarrow=n;if(G.players.length)renderSeats();}});
+function render(){_wasNarrow=narrow();renderSeats();renderCenter();renderControls();}
 function renderSeats(){
   let h='';const reveal=G.over&&G.mode==='training';
   G.players.forEach((p,i)=>{
     const th=(90+i*36)*Math.PI/180,cx=Math.cos(th),sy=Math.sin(th);
-    const x=50+44*cx,y=50+41*sy,bx=50+28*cx,by=50+25*sy;
+    const N=narrow(),x=50+(N?39:44)*cx,y=50+(N?43:41)*sy,bx=50+(N?24:28)*cx,by=50+(N?29:25)*sy;
     let cards='';
     if(p.hole.length){
       if(p.human||p.showCards||(reveal&&!p.folded))cards=p.hole.map(c=>cardHTML(c,p.folded?'dim':'')).join('');
@@ -751,10 +785,10 @@ function renderSeats(){
     }
     if(p.out&&!p.hole.length){h+=`<div class="seat out" style="left:${x}%;top:${y}%"><div class="cards"></div><div class="plate"><div class="nm">${p.name}</div><div class="ch">Out</div><div class="sub">Finished ${ord(p.place)}</div></div><div class="act"></div></div>`;return;}
     const cls=['seat',p.human?'you':'',(!G.over&&G.actor===i&&!p.folded)?'active':'',p.folded?'folded':'',(G.over&&p.won>0)?'winner':''].join(' ');
-    const sub=p.human?posName(i):(posName(i)+(G.mode==='training'?' · '+STYLES[p.style].label:''));
+    const sub=p.human?posName(i):(posName(i)+(G.mode==='training'?' · '+(narrow()?SHORT_STYLE[STYLES[p.style].label]||STYLES[p.style].label:STYLES[p.style].label):''));
     h+=`<div class="${cls}" style="left:${x}%;top:${y}%"><div class="cards">${cards}</div><div class="plate"><div class="nm">${p.name}</div><div class="ch">${p.out?'Out · '+ord(p.place):fmt(p.chips)}</div><div class="sub">${sub}</div></div><div class="act">${p.lastAct||''}</div></div>`;
     if(p.bet>0&&!G.over)h+=`<div class="bet" style="left:${bx}%;top:${by}%">${fmt(p.bet)}</div>`;
-    if(i===G.dealer){const t2=th+0.2;h+=`<div class="dbtn" style="left:${50+35*Math.cos(t2)}%;top:${50+31*Math.sin(t2)}%">D</div>`;}
+    if(i===G.dealer){const t2=th+0.2;h+=`<div class="dbtn" style="left:${50+(N?30:35)*Math.cos(t2)}%;top:${50+(N?35:31)*Math.sin(t2)}%">D</div>`;}
   });
   $('#seats').innerHTML=h;
 }
