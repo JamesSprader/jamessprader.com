@@ -600,7 +600,7 @@ function analyze(p){
   const eqRand=opps.every(o=>o.range>=1)?eq:equity(p.hole,G.board,opps.map(()=>1),1200);
   const oppInfo=opps.map(o=>({name:o.name,style:o.style,range:o.range,reads:o.reads.map(r=>r.t)}));
   const a={street:G.street,pos:posName(p.seat),hole:p.hole.slice(),board:G.board.slice(),pot,toCall,req,eq,eqRand,iters,oppInfo,nOpp:opps.length,
-    oppSeats:opps.map(o=>o.seat),currentBet:G.currentBet,chips:p.chips,bet:p.bet,evCall:toCall>0?eq*(pot+toCall)-toCall:null};
+    oppSeats:opps.map(o=>o.seat),raises:G.raises,currentBet:G.currentBet,chips:p.chips,bet:p.bet,evCall:toCall>0?eq*(pot+toCall)-toCall:null};
   if(G.street===0){a.key=handKey(p.hole[0],p.hole[1]);a.pct=pfPct(p.hole);a.rank=PF.map[a.key].rank;a.rec=preflopRec(a,p);}
   else{a.score=evalCards(p.hole.concat(G.board));a.handName=describe(a.score);if(G.street<3)a.outs=outsInfo(p.hole,G.board);a.rec=postflopRec(a,p);}
   if(a.rec.to)a.rec.to=Math.min(a.rec.to,p.chips+p.bet);
@@ -843,34 +843,112 @@ function renderCoach(){
     const shared=cat>=1&&cat===bcat&&((bs>>16)&15)===((a.score>>16)&15);
     h+=`<p style="margin:6px 0 0">You have <b>${a.handName}</b>.${shared?' <span class="v-ok">That hand is on the board, so every opponent has it too.</span>':(bcat>=1&&cat>bcat?' <span class="muted">Part of it is on the board.</span>':'')}</p>`;}
   if(G.fmt==='tourney'){const sb=(a.chips+a.bet)/G.BB;h+=`<p class="muted" style="margin:4px 0 0;font-size:12.5px">Your stack: ${fmt(a.chips+a.bet)} = <b style="color:${sb<=12?'var(--bad)':sb<=25?'var(--ok)':'var(--good)'}">${sb.toFixed(1)} big blinds</b>${sb<=12?' (short: all-in or fold)':sb<=25?' (getting short)':''}</p>`;}
-  h+=`<div class="grid2" style="margin-top:8px">
-    <div class="stat"><b>${fmtPct(a.eq)}</b><span>Your equity: how often you'd win this pot vs ${a.nOpp} opponent${a.nOpp>1?'s':''}</span></div>
-    <div class="stat"><b>${fmt(a.pot)}</b><span>Pot now</span></div>
-    <div class="stat"><b>${a.toCall>0?fmt(a.toCall):'—'}</b><span>To call</span></div>
-    <div class="stat"><b>${a.toCall>0?fmtPct(a.req):'Free'}</b><span>Equity needed to call</span></div></div>`;
-  h+=`<div class="math">`;
-  if(a.toCall>0){
-    h+=`Pot odds = call ÷ (pot + call)<br>= ${a.toCall} ÷ (${a.pot} + ${a.toCall}) = <b>${fmtPct(a.req)}</b><br>`;
-    h+=`EV(call) ≈ equity × (pot + call) − call<br>= ${(a.eq).toFixed(3)} × ${a.pot+a.toCall} − ${a.toCall} = <b>${signed(a.evCall)}</b>`;
-  }else h+=`No bet to call. Checking is free; betting is about value (worse hands call) or making better hands fold.`;
-  h+=`</div>`+equityExplain(a);
+  h+=tableMath(a,G.hints||G.peek);
   if(a.outs){
     const o=a.outs;
     h+=`<h4>Outs</h4>`;
     if(o.count){
       h+=`<p style="margin:0">${o.count} card${o.count>1?'s':''} improve you: ${Object.entries(o.groups).map(([k,v])=>`<span class="pill">${k}: ${v.length}</span>`).join('')}</p>`;
       h+=`<div class="hand-line" style="margin-top:6px">${cardsMini(o.cards.slice(0,18))}${o.cards.length>18?'<span class="muted">…</span>':''}</div>`;
-      h+=`<div class="math">Rule of ${o.k===2?'4':'2'}: ${o.count} × ${o.k===2?4:2} ≈ <b>${o.rule}%</b> to hit by the ${o.k===2?'river':'river (one card)'}<br>Exact: ${o.k===2?`1 − (${o.unseen-o.count}/${o.unseen} × ${o.unseen-o.count-1}/${o.unseen-1})`:`${o.count} ÷ ${o.unseen}`} = <b>${fmtPct(o.exact)}</b></div>`;
+      h+=`<div class="math">Exact, on the next card: ${o.count} ÷ ${o.unseen} = <b>${fmtPct(o.count/o.unseen)}</b>${o.k===2?`<br>Exact, by the river (if you see both cards): 1 − (${o.unseen-o.count}/${o.unseen} × ${o.unseen-o.count-1}/${o.unseen-1}) = <b>${fmtPct(o.exact)}</b>`:''}</div>`;
     }else h+=`<p class="muted" style="margin:0">No clean outs to improve. Your hand is what it is.</p>`;
   }
   h+=`<h4>Coach</h4>`;
-  if(G.hints||G.peek)h+=`<div class="box-note"><b>${recLabel(a.rec)}</b><br>${a.rec.why}</div>`;
+  if(G.hints||G.peek)h+=`<div class="box-note"><b>${recLabel(a.rec)}</b><br>${a.rec.why}${tmNote(a)}</div>`;
   else h+=`<button id="peekB">Show hint</button> <span class="muted" style="font-size:12px">Decide first, then compare.</span>`;
+  h+=`<h4>Computer check</h4><p class="muted" style="font-size:12px;margin:0 0 4px">The exact numbers, worked out by the computer. Use them to check your table math; you couldn't do this part at a real table.</p>`;
+  h+=`<div class="grid2" style="margin-top:8px">
+    <div class="stat"><b>${fmtPct(a.eq)}</b><span>Exact equity vs ${a.nOpp} opponent${a.nOpp>1?'s':''} (simulated)</span></div>
+    <div class="stat"><b>${fmt(a.pot)}</b><span>Pot now</span></div>
+    <div class="stat"><b>${a.toCall>0?fmt(a.toCall):'—'}</b><span>To call</span></div>
+    <div class="stat"><b>${a.toCall>0?fmtPct(a.req):'Free'}</b><span>Needed to call (pot odds)</span></div></div>`;
+  h+=`<div class="math">`;
+  if(a.toCall>0){
+    h+=`Pot odds = call ÷ (pot + call)<br>= ${a.toCall} ÷ (${a.pot} + ${a.toCall}) = <b>${fmtPct(a.req)}</b><br>`;
+    h+=`EV(call) ≈ equity × (pot + call) − call<br>= ${(a.eq).toFixed(3)} × ${a.pot+a.toCall} − ${a.toCall} = <b>${signed(a.evCall)}</b>`;
+  }else h+=`No bet to call. Checking is free; betting is about value (worse hands call) or making better hands fold.`;
+  h+=`</div>`+equityExplain(a);
   el.innerHTML=h;bindHint();
   const pb=$('#peekB');if(pb)pb.onclick=()=>{G.peek=true;renderCoach();};
 }
 function bindHint(){const t=$('#hintT');if(t)t.onchange=()=>{G.hints=t.checked;save();renderCoach();};
   const d=$('#eqD');if(d)d.ontoggle=()=>{G.eqOpen=d.open;};}
+/* ---- table math: what a person can work out in their head ---- */
+const half=x=>{const r=Math.round(x*2)/2;return String(r);};
+function potOddsHead(pot,call){
+  const r=pot/call,need=call/(pot+call);
+  return {need,txt:`The pot has ${fmt(pot)} and it costs ${fmt(call)} to call. That's about ${half(r)} to 1, so you need to win at least ${(Math.round((r+1)*2)/2)%1?`2 times in ${Math.round((r+1)*2)}`:`1 time in ${Math.round(r+1)}`}: about <b>${Math.round(need*100)}%</b>.`};
+}
+function handTier(a){
+  const cat=a.score>>20,bs=evalCards(a.board),bcat=bs>>20;
+  const hr=a.hole.map(c=>c>>2).sort((x,y)=>y-x),br=a.board.map(c=>c>>2).sort((x,y)=>y-x);
+  const pocket=hr[0]===hr[1],top=br[0],second=[...new Set(br)][1];
+  if(cat>=4&&cat>bcat)return {t:'monster',d:`${CAT[cat]}, made with your cards`};
+  if(cat===3&&cat>bcat)return pocket?{t:'monster',d:'a set (pocket pair plus one on the board)'}:{t:'strong',d:'three of a kind'};
+  if(cat===2&&bcat===0)return {t:'strong',d:'two pair using both your cards'};
+  if(cat>=1&&cat===bcat&&((bs>>16)&15)===((a.score>>16)&15))return {t:'none',d:'nothing beyond what is on the board (everyone shares it)'};
+  if(cat===1||(cat===2&&bcat===1)){
+    const pr=pocket?hr[0]:hr.find(r=>br.includes(r));
+    if(pr===undefined)return {t:'none',d:'no pair of your own'};
+    if(pocket&&pr>top)return {t:'strong',d:`an overpair (${RPL[pr]}, higher than any board card)`};
+    if(!pocket&&pr===top){const k=hr[0]===pr?hr[1]:hr[0];return k>=9?{t:'strong',d:`top pair with a good kicker (${RNAME[k]})`}:{t:'medium',d:`top pair with a weak kicker (${RNAME[k]})`};}
+    if(pr===second||(pocket&&pr>second))return {t:'medium',d:'a middle pair'};
+    return {t:'weak',d:pocket?'a small pocket pair below the board':'bottom pair'};
+  }
+  return {t:'none',d:'no pair yet'};
+}
+function tableMath(a,showConcl=true){
+  const P=x=>Math.round(x*100)+'%';
+  let s=`<div class="box-note" style="border-left-color:#6aa8ff;background:#0f1b2c"><b>Table math</b> <span class="muted" style="font-size:12px">(what you can work out in your head)</span>`;
+  const step=(n,t)=>`<div style="margin-top:6px"><b>${n}.</b> ${t}</div>`;
+  let concl='';
+  if(a.street===0){
+    let i=1;
+    s+=step(i++,`<b>Check the chart.</b> ${a.key} is about the top ${topPct(a.pct)} of starting hands. From ${POS_LONG[a.pos]}, open roughly the top ${topPct(openFor(a.pos))}.`);
+    if(a.toCall>0&&a.currentBet>G.BB){
+      const po=potOddsHead(a.pot,a.toCall);
+      s+=step(i++,`<b>Price.</b> ${po.txt}`);
+      s+=step(i++,`<b>Matchups to remember</b> (all-in before the flop, against one hand):<div class="math" style="margin-top:4px">Pair vs two higher cards (QQ vs AK): ~55% / 45%, a coin flip<br>Pair vs a bigger pair (99 vs JJ): ~20%<br>Two high cards vs two lower (AK vs 87): ~60–65%<br>Dominated: same card, worse kicker (AJ vs AK): ~25–30%<br>Pair vs one higher card (JJ vs AT): ~70%</div>A raiser mostly holds big pairs and big aces. Ask which matchup you're usually in, then compare it with the price. Remember you won't always get to see all five cards for this price; there may be more betting.`);
+    }else if(a.toCall>0)s+=step(i++,`<b>Price.</b> Calling just the big blind is cheap, but limping in from early seats tends to leave you in weak, multiway pots. The chart is your main guide here.`);
+    return s+`</div>`;
+  }
+  const T=handTier(a),o=a.outs,facing=a.toCall>0,n=a.nOpp;
+  let i=1,read,ahead;
+  if(T.t==='monster'){read='Likely ahead. Very few hands beat you.';ahead=true;}
+  else if(T.t==='strong'){ahead=!(facing&&(a.raises>=2||n>=3));read=ahead?(facing?'Likely ahead of a single bettor; one good pair beats most of their bluffs and draws.':'Likely the best hand right now.'):'Careful. A raise, or a bet into several players, usually means two pair or better.';}
+  else if(T.t==='medium'){ahead=!facing&&n<=2;read=facing?'Often behind once someone bets. Medium pairs win small pots and lose big ones.':'Might be best against a check, but not strong enough to build a big pot.';}
+  else{ahead=false;read=T.t==='weak'?'Probably behind if anyone bets. You mostly win by improving.':'You need to improve to win, so count your outs.';}
+  s+=step(i++,`<b>What do you have?</b> ${T.d[0].toUpperCase()+T.d.slice(1)}. ${read}`);
+  let est=null;
+  if(o&&o.count&&!ahead){
+    const oneCard=a.street===2||facing;
+    const x4=o.count*4-(o.count>8?o.count-8:0),x2=o.count*2;
+    est=oneCard?x2/100:x4/100;
+    s+=step(i++,`<b>Count your outs.</b> ${o.count} card${o.count>1?'s':''} improve you (${Object.entries(o.groups).map(([k,v])=>`${k.toLowerCase()}: ${v.length}`).join(', ')}). `+(a.street===2?`One card to come: ${o.count} × 2 ≈ <b>${x2}%</b>.`:facing?`Facing a bet you're only sure to see the next card: ${o.count} × 2 ≈ <b>${x2}%</b>. (× 4 ≈ ${x4}% counts both cards, which is only right if no more betting is coming, like when someone is all-in.)`:`Two cards to come if nobody bets: ${o.count} × 4 ≈ <b>${x4}%</b>${o.count>8?` (with ${o.count} outs, subtract ${o.count-8}, because the × 4 rule runs high above 8 outs)`:''}.`));
+  }else if(!ahead&&a.street<3)s+=step(i++,`<b>Count your outs.</b> No clean outs. Little to draw to.`);
+  else if(!ahead&&a.street===3)s+=step(i++,`<b>No more cards.</b> On the river your hand is final, so it's only "do I beat what they'd bet with?"`);
+  if(facing){
+    const po=potOddsHead(a.pot,a.toCall);
+    s+=step(i++,`<b>What's the price?</b> ${po.txt}`);
+    if(ahead)concl=`You're likely ahead and only need ${P(po.need)}, so <b>call or raise</b>.`;
+    else if(est!==null)concl=est>=po.need?`About ${P(est)} to hit vs ${P(po.need)} needed: <b>call</b>.`:(a.street===1&&est>=po.need-0.08?`About ${P(est)} to hit vs ${P(po.need)} needed: <b>close</b>. Implied odds (what you win later when you hit) can make a call OK.`:`About ${P(est)} to hit vs ${P(po.need)} needed: <b>fold</b>.`);
+    else if(T.t==='medium')concl=po.need<=0.25?`A medium pair at a cheap price (${P(po.need)}): <b>a call is reasonable</b>, but don't put more in.`:`A medium pair at ${P(po.need)}: <b>usually fold</b>.`;
+    else concl=`You're likely behind with little to hit: <b>fold</b>.`;
+  }else{
+    if(ahead)concl=`Likely best: <b>bet</b> (about ½ to ⅔ of the pot) so worse hands pay you.`;
+    else if(est!==null&&o.count>=8&&n<=2)concl=`A strong draw against one or two players: <b>check, or bet as a semi-bluff</b> (they may fold, and you can still hit).`;
+    else concl=`<b>Check</b>. It's free, and betting mostly gets called by better hands.`;
+  }
+  const m=(concl.match(/<b>([a-zA-Z]+)/)||[])[1]||'';a.tmAct={call:'call',fold:'fold',usually:'fold',a:'call',bet:'bet',check:'check',close:'close'}[m.toLowerCase()]||'';
+  s+=showConcl?`<div style="margin-top:8px">➜ ${concl}</div></div>`:`<div class="muted" style="margin-top:8px;font-size:12px">Work out your answer, then press Show hint to compare.</div></div>`;
+  return s;
+}
+function tmNote(a){
+  const t=a.tmAct,r=a.rec.act==='raise'?(a.street>0&&a.toCall===0?'bet':'raise'):a.rec.act;
+  if(!t||t==='close'||a.street===0)return '';
+  const same=t===r||(t==='call'&&r==='raise')||(t==='bet'&&r==='raise')||(t==='check'&&r==='bet'&&a.outs&&a.outs.count>=8);
+  return same?'':`<div class="muted" style="font-size:12px;margin-top:6px">Table math says <b>${t}</b>, but the exact calculation prefers <b>${recLabel(a.rec).toLowerCase()}</b>. The quick rules can't see everything, such as how strong the opponents' likely hands are. Compare with the computer check below.</div>`;
+}
 function rangeText(r){
   if(r>=1)return 'Any two cards';
   const hs=PF.list.filter(x=>x.pct<=r).map(x=>x.k);
@@ -880,7 +958,7 @@ function equityExplain(a){
   const P=fmtPct,d=a.eq-a.eqRand;
   let s='';
   if(a.nOpp&&Math.abs(d)>=0.01)s+=`<p style="font-size:12.5px;margin:6px 0 0">If they held random cards you'd have <b>${P(a.eqRand)}</b>. What they've done this hand ${d<0?'lowers':'raises'} that to <b>${P(a.eq)}</b>.</p>`;
-  s+=`<details class="eq" id="eqD" ${G.eqOpen?'open':''}><summary>What equity means and how it's figured</summary>
+  s+=`<details class="eq" id="eqD" ${G.eqOpen?'open':''}><summary>How the computer works out equity</summary>
   <p><b>Equity is how often you'd win this pot</b> if the hand were dealt out to the river many times. ${P(a.eq)} means you'd win about ${Math.round(a.eq*100)} times out of 100. A split pot counts as half a win. Future betting is ignored; it's only about whose cards end up best.</p>
   <p><b>How it's calculated:</b> the trainer replays this exact spot ${fmt(a.iters)} times. Each time it gives every opponent two cards they could plausibly hold, deals the rest of the board, and counts how often you win.</p>
   <p><b>Where "how they've played" comes in:</b> you can't see their cards, but their actions tell you which hands they're likely to hold. Everyone starts with any two cards, and each action trims that to the stronger part of their range. Here is what the trainer assumes right now:</p>
@@ -1010,6 +1088,22 @@ function schoolBody(t){
     const ak=C('As Kh'),q=equityKnown(ak,[C('Qd Qc')],[],5000),kj=C('Ks Jh'),r1=equity(kj,[],[1],5000),r2=equity(kj,[],[.16],5000),r3=equity(kj,[],[.05],5000),r9=equity(kj,[],[1,1,1,1,1,1,1,1,1],3000);
     const P=fmtPct;
     return `<p><b>Equity</b> is your share of the pot if the hand were dealt out to the river many times. With 40% equity you'd win this pot about 4 times in 10. A split pot counts as half a win. Equity ignores future betting; it only asks whose cards end up best.</p>
+    <h3>At a real table: the head method</h3>
+    <p>Nobody simulates thousands of hands at a table. Players use four quick steps:</p>
+    <ol>
+    <li><b>Price.</b> Compare the pot to the call. Pot 150, call 50 → 3 to 1 → you need to win 1 time in 4 = <b>25%</b>. Shortcuts for a bet into a pot: ⅓ pot → 20%, ½ pot → 25%, ⅔ pot → 29%, full pot → 33%.</li>
+    <li><b>Read.</b> Judge whether you're likely ahead. Two pair or better: usually yes. Overpair or top pair with a good kicker: usually yes against one bettor, but be careful against a raise or several players. Weaker pairs: usually behind once someone bets.</li>
+    <li><b>Outs.</b> If you're behind, count the cards that make you a winner, then use the Rule of 2 and 4. Facing a bet, you're only sure to see one more card, so use × 2. Use × 4 only when no more betting is coming (someone is all-in).</li>
+    <li><b>Compare.</b> If your chance to hit is higher than the price, call; if it's lower, fold. If you're ahead, bet or raise.</li></ol>
+    <p>Before the flop, players rely on the starting-hand chart and a few matchups worth memorizing:</p>
+    <table class="t"><tr><th>Matchup (all-in before the flop)</th><th>Roughly</th></tr>
+    <tr><td>Pair vs two higher cards (QQ vs AK)</td><td>55% / 45%, a coin flip</td></tr>
+    <tr><td>Pair vs a bigger pair (99 vs JJ)</td><td>20%</td></tr>
+    <tr><td>Two high cards vs two lower cards (AK vs 87)</td><td>60–65%</td></tr>
+    <tr><td>Dominated: shared card, worse kicker (AJ vs AK)</td><td>25–30%</td></tr>
+    <tr><td>Pair vs one higher card (JJ vs AT)</td><td>70%</td></tr></table>
+    <p>The coach's <b>Table math</b> box walks through these steps on every decision. The computer's exact number appears below it as a check.</p>
+    <h3>What the computer does instead</h3>
     <h3>Against known cards</h3><p>If you could see both hands, equity would be one fixed number. <b>AK vs QQ</b> before the flop: AK wins about <b>${P(q)}</b>, QQ about ${P(1-q)}. Neither hand is ever "safe"; QQ is a small favorite.</p>
     <h3>Against a range: why actions matter</h3><p>In a real hand you can't see their cards, so you work out the hands they <i>could</i> have, called their <b>range</b>, and figure equity against all of them. Their actions are your evidence. Someone who re-raises rarely holds 7-2; someone who just limped rarely holds AA.</p>
     <table class="t"><tr><th>King-Jack offsuit (KJo) against…</th><th>Equity</th></tr>
