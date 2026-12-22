@@ -507,6 +507,39 @@ function analyze(p){
   if(a.rec.to)a.rec.to=Math.min(a.rec.to,p.chips+p.bet);
   return a;
 }
+// Chance that at least one of n unseen hands is a stronger starting hand (by the chart) than ours
+function strongerBehind(hole,pct,n,iters=3000){
+  if(n<=0)return 0;
+  const deck=[];for(let c=0;c<52;c++)if(c!==hole[0]&&c!==hole[1])deck.push(c);
+  let hit=0;
+  for(let it=0;it<iters;it++){
+    let m=deck.length;
+    for(let o=0;o<n;o++){
+      let j=(Math.random()*m)|0;const a=deck[j];deck[j]=deck[m-1];deck[m-1]=a;m--;
+      j=(Math.random()*m)|0;const b=deck[j];deck[j]=deck[m-1];deck[m-1]=b;m--;
+      if(PF.tab[a*52+b]<pct){hit++;break;}
+    }
+  }
+  return hit/iters;
+}
+const OPEN_ORDER=['UTG','UTG+1','UTG+2','MP','LJ','HJ','CO','BTN'];
+function dominators(k){
+  if(k[0]===k[1])return [];
+  const hi=RANKS.indexOf(k[0]),lo=RANKS.indexOf(k[1]);const out=[];
+  for(let x=12;x>lo;x--)if(x!==hi)out.push(RANKS[Math.max(x,hi)]+RANKS[Math.min(x,hi)]);
+  for(let x=12;x>hi;x--)out.push(RANKS[x]+RANKS[lo]);
+  return out;
+}
+function seatReason(a,p){
+  const n=G.players.filter(o=>o!==p&&!o.folded&&!o.acted).length;
+  const sb=strongerBehind(a.hole,a.pct,n);
+  const first=OPEN_ORDER.find(x=>a.pct<=OPEN[x]);
+  const dom=dominators(a.key);
+  return {n,sb,first,dom,
+    behind:n?`${n} player${n>1?'s':''} still act${n>1?'':'s'} after you. ${sb>=0.99?'Almost every time':`About ${Math.round(sb*100)}% of the time`} at least one of them holds a stronger starting hand than ${a.key}.`:'Nobody is left to act after you.',
+    domText:(dom.length&&RANKS.indexOf(a.key[0])>=8)?` It is easily dominated: ${dom.join(', ')} share a card with it and have a better second card, so when you both hit, they usually win the big pot.`:'',
+    seatText:first?(OPEN_ORDER.indexOf(first)<=OPEN_ORDER.indexOf(a.pos)||a.pos==='SB'||a.pos==='BB'?'':` This hand becomes a raise from ${POS_LONG[first]} or later, where fewer players are left to act.`):' This hand is too weak to open from any seat at a full table.'};
+}
 function preflopRec(a,p){
   const BB=G.BB,open=OPEN[a.pos],k=a.key,pct=a.pct,T=topPct(pct);
   const pair=k[0]===k[1],suited=k.endsWith('s');const gap=pair?0:RANKS.indexOf(k[0])-RANKS.indexOf(k[1])-1;
@@ -517,10 +550,11 @@ function preflopRec(a,p){
       if(pct<=0.12)return {act:'raise',to:BB*(4+limpers),why:`${k} is top ${T}. Raise from the big blind to punish the limpers.`};
       return {act:'check',why:`Nobody raised, so you see the flop for free from the big blind. Just check.`};
     }
-    if(pct<=open)return {act:'raise',to:BB*(3+limpers),why:`${k} is top ${T} of starting hands. From ${POS_LONG[a.pos]} you can open roughly the top ${topPct(open)}. Raise to about 3 big blinds${limpers?' plus 1 per limper':''}.`};
+    if(pct<=open){const S=seatReason(a,p);return {act:'raise',to:BB*(3+limpers),why:`${k} is top ${T} of starting hands. From ${POS_LONG[a.pos]} you can open roughly the top ${topPct(open)}. ${S.behind}${S.sb<0.5&&S.n?' Low enough to raise.':S.n?' That is high, but this seat is late enough that raising still wins the blinds often and gives you position after the flop.':''} Raise to about 3 big blinds${limpers?' plus 1 per limper':''}.`};}
     if(limpers>0&&spec&&pct<=Math.min(0.6,open*2.5))return {act:'call',why:`${k} is speculative (top ${T}). With ${limpers} limper${limpers>1?'s':''} the price is cheap and the pot is multiway, so limping behind for implied odds is fine.`};
     if(a.pos==='SB'&&limpers>0&&pct<=0.5)return {act:'call',why:`Completing the small blind costs only ${a.toCall} into a multiway pot.`};
-    return {act:'fold',why:`${k} is top ${T}, outside a ${POS_LONG[a.pos]} opening range (about the top ${topPct(open)}). At a full 10-handed table someone often wakes up with a better hand, so fold.`};
+    {const S=seatReason(a,p);
+    return {act:'fold',why:`${k} is top ${T}, outside the opening range for ${POS_LONG[a.pos]} (about the top ${topPct(open)}). ${S.behind}${S.domText}${S.seatText}`};}
   }
   const lvl=G.currentBet/BB;
   if(pct<=0.03||(pct<=0.055&&lvl<=4))return {act:'raise',to:G.currentBet*3,why:`${k} is a premium hand (top ${T}). Re-raise (3-bet) to about 3× their raise for value.`};
@@ -528,7 +562,8 @@ function preflopRec(a,p){
   if(a.pos==='BB')callP*=1.8;else if(a.pos==='BTN'||a.pos==='CO')callP*=1.3;
   if(pct<=callP)return {act:'call',why:`${k} (top ${T}) is good enough to call a ${lvl.toFixed(1)}× raise here, but not strong enough to re-raise.`};
   if(pair&&a.toCall<=p.chips*0.07)return {act:'call',why:`Set-mining: a pocket pair flops a set about 1 time in 8.5. Calling ${a.toCall} is fine because it is under ~1/15 of your stack, so you win big when you hit.`};
-  return {act:'fold',why:`Facing a raise, ${k} (top ${T}) is too weak. Raisers usually hold strong hands, so your hand is often dominated.`};
+  {const dom=dominators(k).filter(d=>PF.map[d+(d[0]===d[1]?'':'o')]&&PF.map[d+(d[0]===d[1]?'':'o')].pct<=0.2);
+  return {act:'fold',why:`Facing a raise, ${k} (top ${T}) is too weak. A raiser's range is mostly strong hands${dom.length?`, and ones like ${dom.join(', ')} have you dominated (same card, better kicker)`:''}. You'd also have to play the hand without knowing whether you're ahead.`};}
 }
 function postflopRec(a,p){
   const strong=valueThresh(a.nOpp),e=a.eq,P=fmtPct,s=a.nOpp>1?'s':'';
